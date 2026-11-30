@@ -124,6 +124,14 @@ section{position:relative}
 .ti{position:absolute;left:0;top:0;display:block;visibility:hidden;will-change:transform,opacity}
 .ti img{width:100%;height:100%;object-fit:cover;filter:grayscale(.55) brightness(.82);outline:1px solid var(--ln2);outline-offset:-1px;transition:filter .5s ease}
 .ti:hover img,.ti.cur img{filter:none}
+.ti iframe{position:absolute;inset:0;width:100%;height:100%;border:0;pointer-events:none;opacity:0;transition:opacity .7s ease}
+.ti iframe.on{opacity:1}
+.ti::after{content:"";position:absolute;inset:0;box-shadow:0 0 0 1px rgba(255,255,255,.08),0 40px 90px -30px rgba(0,0,0,.9);pointer-events:none}
+.ti.cur::after{box-shadow:0 0 0 1px rgba(179,38,30,.7),0 0 60px -10px rgba(179,38,30,.35)}
+/* molduras do túnel: dão a sensação de corredor */
+.trg{position:absolute;left:0;top:0;border:1px solid rgba(255,255,255,.08);pointer-events:none;will-change:opacity}
+.trg::before,.trg::after{content:"";position:absolute;width:18px;height:18px;border:1px solid rgba(179,38,30,.6)}
+.trg::before{left:-1px;top:-1px;border-right:0;border-bottom:0}.trg::after{right:-1px;bottom:-1px;border-left:0;border-top:0}
 .ti .h{position:absolute;left:0;right:0;top:calc(100% + 10px);display:flex;justify-content:space-between;align-items:baseline;gap:10px;font:400 .625rem/1.2 var(--mono);text-transform:uppercase;letter-spacing:.14em;color:#9a9a9a;white-space:nowrap}
 .ti .h b{font:600 .75rem/1.2 var(--wide);font-stretch:125%;letter-spacing:.06em;color:var(--tx)}
 .thd{position:absolute;z-index:4;left:var(--m);right:var(--m);bottom:calc(24px + var(--safe));display:grid;grid-template-columns:auto 1fr;gap:12px 18px;align-items:center;pointer-events:none}
@@ -328,7 +336,7 @@ body::after{content:"";position:fixed;inset:-50%;z-index:90;pointer-events:none;
 @media (prefers-reduced-motion:reduce){
  *,*::before,*::after{animation:none!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
  .js .rv,.js .cn>*,.js .card:not(.in),.js .s.rv:not(.in),.js .split:not(.in) .w>span{opacity:1;transform:none}
- .js .ph:not(.in){clip-path:none} #cu,#ld,.ti,.thd,.scn,.swp{display:none}
+ .js .ph:not(.in){clip-path:none} #cu,#ld,.ti,.thd,.scn,.swp,.trg{display:none}
  .tun{height:auto}.tst{position:relative;height:70vh}.k{opacity:1}
  .js .tm:not(.in) .cp{clip-path:none}
  #fh{left:calc(100% - 1px)}
@@ -355,7 +363,7 @@ body::after{content:"";position:fixed;inset:-50%;z-index:90;pointer-events:none;
   <span class="tl lbl rec">REC · 4K · 24FPS</span>
   <span class="tr lbl">FILE — SRVITOR_REEL</span>
   <span class="bl lbl" id="tc">00:00:00:00</span>
-  <span class="br lbl">001 / 012</span>
+  <span class="br lbl" id="hn">001 / 012</span>
  </div>
  <div class="cn">
   <span class="lbl">Vitor · Editor de vídeo e motion designer</span>
@@ -445,13 +453,15 @@ const CONFIG={
 /* ============ PROJETOS ============
  P(id do Vimeo, categoria, duração, 1 se horizontal) + title (nome no card)
  a capa fica em assets/thumbs/ID.webp */
-const CATN={cinematograficos:"Cinematográfico",reels:"Reels",motion:"Motion",edits:"Edit"};
+const CATN={cinematograficos:"Cinematográfico",reels:"Reels",motion:"Motion",edits:"Edit",aftermovie:"Aftermovie"};
 const P=(id,category,dur,wide)=>({title:"",category,thumbnail:`assets/thumbs/${id}.webp`,video:`https://vimeo.com/${id}`,dur,wide:!!wide,whatsappMessage:""});
 const PROJECTS=[
  {...P(1241905102,"cinematograficos","0:30",1),title:"Porsche GT3 RS"},
  {...P(1230380496,"cinematograficos","1:10",1),title:"Esportes radicais"},
  {...P(1229679552,"edits","0:29",1),title:"Engrenagens"},
  {...P(1229679553,"edits","0:33",1),title:"Edit cinematográfico"},
+ {...P(1251123226,"aftermovie","0:51"),title:"After Movie Festa"},
+ {...P(1251122938,"reels","0:39"),title:"Black & Chic"},
  {...P(1229677538,"reels","1:33"),title:"Especialista"},
  {...P(1241906042,"reels","0:59"),title:"Perfume Jubilant"},
  {...P(1229677616,"reels","0:48"),title:"Smartwatch"},
@@ -560,10 +570,23 @@ function tilt(el,alvo,f){el.addEventListener("pointermove",e=>{const r=alvo.getB
 if(fine&&!still){cards.forEach(c=>tilt(c,$(".fr",c),c.classList.contains("w")?7:11));tilt(ph,ph,8)}
 /* mural: uma capa acende de cada vez */
 /* túnel: posição de cada projeto no espaço */
-const tun=$("#tun"),tst=$("#tst"),tsc=$("#tsc"),tts=$$(".ti"),ttl=$("#tt"),tn=$("#tn"),tl=$("#tl"),tb=$("#tb"),ZD=1000;let tpos=[],tcur=-1;
-function montaTun(){const W=innerWidth,H=innerHeight,mob=W<768;tpos=PROJECTS.map((p,i)=>{let w,h;if(p.wide){w=Math.min(W*(mob?.8:.4),680);h=w*9/16}else{h=Math.min(H*(mob?.5:.56),520);w=h*9/16}
- const side=i%2?1:-1,x=side*(mob?W*.12:W*(.2+(i%3)*.04)),y=[-.1,.08,.04,-.07,.1,-.04][i%6]*H;const el=tts[i];el.style.width=w+"px";el.style.height=h+"px";return{x:x-w/2,y:y-h/2,z:-(i+1)*ZD}})}
+const tun=$("#tun"),tst=$("#tst"),tsc=$("#tsc"),tts=$$(".ti"),ttl=$("#tt"),tn=$("#tn"),tl=$("#tl"),tb=$("#tb"),ZD=900,RD=600;let tpos=[],tcur=-1,rgs=[],rpos=[];
+$("#hn").textContent=`001 / ${pad(PROJECTS.length,3)}`;
+function montaTun(){const W=innerWidth,H=innerHeight,mob=W<768;
+ /* vídeos nas paredes do túnel, virados para o centro */
+ tpos=PROJECTS.map((p,i)=>{let w,h;if(p.wide){w=Math.min(W*(mob?.78:.4),680);h=w*9/16}else{h=Math.min(H*(mob?.46:.56),520);w=h*9/16}
+  const side=i%2?1:-1,x=side*(mob?W*.14:W*(.24+(i%3)*.03)),y=[-.08,.07,.03,-.06,.09,-.03][i%6]*H;const el=tts[i];el.style.width=w+"px";el.style.height=h+"px";return{x:x-w/2,y:y-h/2,z:-(i+1)*ZD,a:-side*(mob?12:24)}});
+ /* molduras do corredor */
+ const nR=Math.ceil((PROJECTS.length*ZD+1800)/RD),rw=W*(mob?.94:.9),rh=H*.82;
+ while(rgs.length<nR){const r=document.createElement("span");r.className="trg";tsc.insertBefore(r,tsc.firstChild);rgs.push(r)}
+ rpos=rgs.map((r,k)=>{r.style.width=rw+"px";r.style.height=rh+"px";return{x:-rw/2,y:-rh/2,z:-k*RD}})}
 montaTun();addEventListener("resize",montaTun);
+/* trechos tocando: só os vídeos mais perto da câmera ficam vivos */
+const vivos=new Map(),MAXV=innerWidth<768?2:3,poupa=!!(navigator.connection&&navigator.connection.saveData);let ultV=0;
+const inicio=p=>{const[m,s]=p.dur.split(":").map(Number);return Math.round((m*60+s)*.22)};
+function gerencia(lista){const quer=new Set(poupa?[]:lista.slice(0,MAXV));
+ vivos.forEach((f,i)=>{if(!quer.has(i)){f.remove();vivos.delete(i)}});
+ quer.forEach(i=>{if(vivos.has(i))return;const p=PROJECTS[i],v=vid(p.video);if(!v)return;const x=document.createElement("iframe");x.src=`${bgUrl(v)}#t=${inicio(p)}s`;x.tabIndex=-1;x.title="";x.setAttribute("aria-hidden","true");x.allow="autoplay";x.onload=()=>setTimeout(()=>x.classList.add("on"),700);tts[i].appendChild(x);vivos.set(i,x)})}
 $("#tsc").addEventListener("click",e=>{const t=e.target.closest(".ti");if(t)abre(+t.dataset.i,null)});
 /* sobre: palavras que acendem */
 const kps=$$(".tx p").map(p=>{const ws=p.textContent.trim().split(/\s+/);p.innerHTML=ws.map(w=>`<span class="k">${esc(w)}</span>`).join(" ");return{p,ks:$$(".k",p),n:-1}});
@@ -593,11 +616,14 @@ function quadro(){
   tst.style.perspectiveOrigin=`${(50+sx*24).toFixed(2)}% ${(50+sy*24).toFixed(2)}%`;
   tsc.style.transform=`translate3d(0,0,${cam.toFixed(1)}px) rotateY(${(-sx*5).toFixed(2)}deg) rotateX(${(sy*4).toFixed(2)}deg)`;
   ttl.style.opacity=Math.max(0,1-cam/650).toFixed(3);
-  let best=-1,bd=1e9;tpos.forEach((t,i)=>{const zr=t.z+cam,o=Math.min(1,Math.max(0,(zr+5200)/1800))*Math.min(1,Math.max(0,(720-zr)/480)),el=tts[i];
+  let best=-1,bd=1e9;const cand=[];tpos.forEach((t,i)=>{const zr=t.z+cam,o=Math.min(1,Math.max(0,(zr+5200)/1800))*Math.min(1,Math.max(0,(720-zr)/480)),el=tts[i];
    el.style.opacity=o.toFixed(3);el.style.visibility=o>.01?"visible":"hidden";el.style.pointerEvents=o>.5?"auto":"none";
-   el.style.transform=`translate3d(${t.x.toFixed(1)}px,${t.y.toFixed(1)}px,${t.z}px)`;const d=Math.abs(zr-250);if(o>.3&&d<bd){bd=d;best=i}});
+   el.style.transform=`translate3d(${t.x.toFixed(1)}px,${t.y.toFixed(1)}px,${t.z}px) rotateY(${t.a}deg)`;const d=Math.abs(zr-250);if(o>.3&&d<bd){bd=d;best=i}if(o>.3&&zr>-3000&&zr<650)cand.push([zr,i])});
+  rpos.forEach((r,k)=>{const zr=r.z+cam,o=Math.min(1,Math.max(0,(zr+6000)/2400))*Math.min(1,Math.max(0,(800-zr)/400));rgs[k].style.opacity=o.toFixed(3);rgs[k].style.transform=`translate3d(${r.x.toFixed(1)}px,${r.y.toFixed(1)}px,${r.z}px)`});
+  const agora=performance.now();if(agora-ultV>300){ultV=agora;gerencia(document.body.dataset.view?[]:cand.sort((a,b)=>b[0]-a[0]).map(c=>c[1]))}
   if(best!==tcur){tcur>=0&&tts[tcur].classList.remove("cur");tcur=best;if(best>=0){tts[best].classList.add("cur");tn.textContent=`${pad(best+1)} / ${pad(tpos.length)}`;tl.textContent=PROJECTS[best].title||CATN[PROJECTS[best].category]}else{tn.textContent="";tl.textContent=""}}
   tb.style.transform=`scaleX(${p.toFixed(4)})`}
+ else if(vivos.size)gerencia([]);
  kps.forEach((o,k)=>{const r=rk[k];if(r.top>H||r.bottom<0)return;const p=Math.min(1,Math.max(0,(H*.88-r.top)/(r.height+H*.3))),n=Math.round(p*o.ks.length);if(n!==o.n){o.ks.forEach((s,j)=>s.classList.toggle("on",j<n));o.n=n}});
  if(rq.bottom>0&&rq.top<H){mqx+=.7+Math.min(Math.abs(vel),60)*.35;mrs.forEach((m,k)=>{const w=mqW[k]||1,o=mqx%w;m.style.transform=`translate3d(${(k?o-w:-o).toFixed(1)}px,0,0)`})}
  if(rc.top<H&&rc.bottom>-H){const p=Math.min(1,Math.max(0,(H-rc.top)/(H*.7)));ctE.style.transform=`perspective(1000px) rotateX(${((1-p)*55).toFixed(2)}deg) scale(${(.8+p*.2).toFixed(4)})`;ctE.style.opacity=(.15+p*.85).toFixed(3)}
