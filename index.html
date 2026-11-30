@@ -150,7 +150,7 @@ section{position:relative}
 #rn small{font:400 .75rem/1 var(--mono);color:var(--dim);margin-left:6px;letter-spacing:.1em}
 .rln{display:grid;gap:6px;min-width:0}
 #rt{font:400 clamp(1.25rem,1rem + .8vw,1.75rem)/1 var(--dsp);letter-spacing:.04em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#rk{color:var(--red)}
+#rk{color:var(--red);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sk{min-height:42px;padding:0 18px;font-size:.6875rem;background:rgba(7,7,7,.7)}
 .rbar{grid-column:1/-1;position:relative;display:block;height:1px;background:var(--ln2)}
 .rbar b{position:absolute;left:0;top:-3px;width:2px;height:7px;background:var(--red);will-change:transform}
@@ -320,7 +320,7 @@ body::after{content:"";position:fixed;inset:-50%;z-index:90;pointer-events:none;
  .cn .ct{width:100%;display:grid;grid-template-columns:1fr 1fr}.cn .ct .btn{padding:0 12px}
  .tc span{display:none}.tlt{height:26px}.tc{line-height:18px;padding:0}
  .rh{flex-direction:column;align-items:flex-start;gap:6px}.rh .lbl{text-align:left}
- .rhd{gap:10px 14px}.sk{padding:0 14px}
+ .rhd{gap:10px 12px}.sk{padding:0 12px;font-size:.625rem;letter-spacing:.1em}#rk{font-size:.625rem;letter-spacing:.1em}
  .lh,.hd{flex-direction:column;align-items:flex-start;gap:10px}
  .ft{margin-inline:calc(var(--m)*-1);padding-inline:var(--m)}
  .ft button{padding:14px 16px}
