@@ -98,6 +98,9 @@ section{position:relative}
 #hc{position:absolute;inset:0;container-type:size;overflow:hidden}
 #hc iframe{position:absolute;top:50%;left:50%;width:max(100cqw,177.78cqh);height:max(100cqh,56.25cqw);transform:translate(-50%,-50%);border:0;pointer-events:none;filter:grayscale(.3) brightness(.5);opacity:0;clip-path:inset(0 calc(100% - var(--x,50%)) 0 var(--x,50%));transition:opacity 1s ease,clip-path .55s var(--inout)}
 #hc iframe.vt{width:max(100cqw,56.25cqh);height:max(177.78cqw,100cqh)}
+/* vídeo 4:3 com tarja preta em cima e embaixo: corta as tarjas e fica 16:9 como os outros */
+#hc iframe.q{width:max(100cqw,177.78cqh);height:max(75cqw,133.34cqh)}
+.fr iframe.q,.fi iframe.q,.st iframe.q{inset:auto;top:50%;left:50%;width:100%;height:133.34%;transform:translate(-50%,-50%)}
 #hc iframe.on{opacity:1;clip-path:inset(0)}
 #hc iframe.cut{transition:opacity .05s linear,clip-path .55s var(--inout)}
 .hcl{position:absolute;z-index:3;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--red);opacity:0;pointer-events:none}
@@ -462,6 +465,7 @@ const PROJECTS=[
  {...P(1230380496,"cinematograficos","1:10",1),title:"Esportes radicais"},
  {...P(1229679552,"edits","0:29",1),title:"Engrenagens"},
  {...P(1229679553,"edits","0:33",1),title:"Edit cinematográfico"},
+ {...P(1251888757,"edits","1:25",1),title:"Arcane — Vi e Powder",q:1},
  {...P(1251123226,"aftermovie","0:51"),title:"After Movie Festa"},
  {...P(1251122938,"reels","0:39"),title:"Black & Chic"},
  {...P(1251122421,"reels","0:25"),title:"WISE Marketing"},
@@ -509,7 +513,7 @@ setTimeout(()=>{ab.classList.add("c2");document.documentElement.classList.add("r
 setTimeout(()=>ab.remove(),2400);
 
 /* ===== lista de projetos (cards) ===== */
-const card=(p,i)=>`<button class="card${p.wide?" w":""}" data-i="${i}" data-c="${p.category}" aria-label="Assistir: ${esc(nome(p))}, ${p.dur}"><span class="fr" data-v="${vid(p.video)||""}"><img src="${esc(p.thumbnail)}" alt="" loading="lazy" decoding="async"><span class="h t" aria-hidden="true"><span>Corte ${pad(i+1)}</span><span>${p.dur}</span></span><span class="h b" aria-hidden="true"><span>${p.wide?"16:9":"9:16"}</span><span>${CATN[p.category]}</span></span></span><span class="nm"><b>${esc(nome(p))}</b><span>${pad(i+1)} / ${pad(N)}</span></span></button>`;
+const card=(p,i)=>`<button class="card${p.wide?" w":""}" data-i="${i}" data-c="${p.category}" aria-label="Assistir: ${esc(nome(p))}, ${p.dur}"><span class="fr" data-v="${vid(p.video)||""}"${p.q?' data-q="1"':""}><img src="${esc(p.thumbnail)}" alt="" loading="lazy" decoding="async"><span class="h t" aria-hidden="true"><span>Corte ${pad(i+1)}</span><span>${p.dur}</span></span><span class="h b" aria-hidden="true"><span>${p.wide?"16:9":"9:16"}</span><span>${CATN[p.category]}</span></span></span><span class="nm"><b>${esc(nome(p))}</b><span>${pad(i+1)} / ${pad(N)}</span></span></button>`;
 const W=PROJECTS.map((p,i)=>[p,i]).filter(([p])=>p.wide),V=PROJECTS.map((p,i)=>[p,i]).filter(([p])=>!p.wide);
 $("#gw").innerHTML=W.map(([p,i])=>card(p,i)).join("");$("#gv").innerHTML=V.map(([p,i])=>card(p,i)).join("");
 $("#cw").textContent=`${pad(W.length)} projetos`;$("#cv").textContent=`${pad(V.length)} projetos`;
@@ -517,7 +521,7 @@ const cards=$$(".card");
 /* prévia: um vídeo por vez */
 let pvOn=null;
 function pvStop(){if(pvOn){const f=$("iframe",pvOn);f&&f.remove();pvOn.classList.remove("live");pvOn=null}}
-function pvPlay(c){if(pvOn===c||poupa)return;pvStop();const b=$(".fr",c);if(!b.dataset.v||document.body.dataset.view)return;const x=document.createElement("iframe");x.src=bgUrl(b.dataset.v);x.tabIndex=-1;x.title="";x.setAttribute("aria-hidden","true");x.allow="autoplay";x.onload=()=>setTimeout(()=>x.classList.add("on"),500);b.appendChild(x);c.classList.add("live");pvOn=c}
+function pvPlay(c){if(pvOn===c||poupa)return;pvStop();const b=$(".fr",c);if(!b.dataset.v||document.body.dataset.view)return;const x=document.createElement("iframe");x.src=bgUrl(b.dataset.v);if(b.dataset.q)x.classList.add("q");x.tabIndex=-1;x.title="";x.setAttribute("aria-hidden","true");x.allow="autoplay";x.onload=()=>setTimeout(()=>x.classList.add("on"),500);b.appendChild(x);c.classList.add("live");pvOn=c}
 if(fine){$("#lista").addEventListener("mouseover",e=>{const c=e.target.closest(".card");if(c)pvPlay(c)});$$("#gw,#gv").forEach(g=>g.addEventListener("mouseleave",pvStop))}
 else{const seen=new Map();const io=new IntersectionObserver(es=>{es.forEach(e=>seen.set(e.target,e.intersectionRatio));let best=null,r=.75;seen.forEach((v,k)=>{if(v>r&&!k.hidden){r=v;best=k}});best?pvPlay(best):pvStop()},{threshold:[0,.75,.95],rootMargin:"-12% 0px -18% 0px"});cards.forEach(c=>io.observe(c))}
 
@@ -528,7 +532,7 @@ function monta(){lista=PROJECTS.map((p,i)=>i);
  feed.innerHTML=lista.map((i,n)=>{const p=PROJECTS[i],r=p.wide?1.7778:.5625;return`<section class="sl${p.wide?" hz":""}" data-n="${n}" style="--r:${r}"><div class="st"><img src="${esc(p.thumbnail)}" alt=""><span class="fh"></span><button class="tp" aria-label="Tocar ou pausar"><span aria-hidden="true">▶</span></button></div><div class="nv"><button data-go="-1" aria-label="Vídeo anterior">↑</button><button data-go="1" aria-label="Próximo vídeo">↓</button></div><div class="hu"><span class="lbl">Corte ${pad(n+1)} / ${pad(lista.length)} · ${CATN[p.category]}</span><h2>${esc(nome(p))}</h2><div class="pg" role="slider" aria-label="Posição do vídeo" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0"><b></b></div><div class="row"><button class="sw${som?" on":""}">${som?"Som ligado":"Ligar som"}</button><a class="btn fill" target="_blank" rel="noopener" href="${wa(projMsg(p))}">Quero um vídeo assim</a></div>${vid(p.video)?`<a class="xt" target="_blank" rel="noopener" href="${esc(p.video)}">Abrir no Vimeo ↗</a>`:""}</div></section>`}).join("")}
 const sio=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)ativa(e.target)}),{root:feed,threshold:.6});
 function ativa(s){if(slide===s||!md.classList.contains("open"))return;para();slide=s;const v=vid(PROJECTS[lista[+s.dataset.n]].video),h=$(".fh",s);if(!v)return;
- const x=document.createElement("iframe");x.src=url(v);x.allow="autoplay; fullscreen; picture-in-picture";x.title="Vídeo do projeto";x.tabIndex=-1;x.onload=()=>setTimeout(()=>x.classList.add("on"),300);h.replaceWith(x);
+ const x=document.createElement("iframe");x.src=url(v);if(PROJECTS[lista[+s.dataset.n]].q)x.classList.add("q");x.allow="autoplay; fullscreen; picture-in-picture";x.title="Vídeo do projeto";x.tabIndex=-1;x.onload=()=>setTimeout(()=>x.classList.add("on"),300);h.replaceWith(x);
  const g=()=>{if(!window.Vimeo||slide!==s)return;try{pl=new Vimeo.Player(x);pl.on("timeupdate",d=>{$(".pg b",s).style.setProperty("--p",d.percent);$(".pg",s).setAttribute("aria-valuenow",Math.round(d.percent*100))});pl.on("play",()=>s.classList.remove("paused"));pl.on("pause",()=>s.classList.add("paused"))}catch(e){}};window.Vimeo?g():addEventListener("load",g,{once:true})}
 function para(){if(!slide)return;const f=$("iframe",slide);if(f){const h=document.createElement("span");h.className="fh";f.replaceWith(h)}slide.classList.remove("paused");$(".pg b",slide).style.removeProperty("--p");pl&&pl.destroy&&pl.destroy().catch(()=>{});pl=null;slide=null}
 function abre(i,c){lastCard=c;pvStop();lenis&&lenis.stop();document.body.dataset.view="1";monta();const n=Math.max(0,lista.indexOf(i));md.classList.add("open");document.body.style.overflow="hidden";feed.scrollTop=n*feed.clientHeight;ativa($$(".sl",feed)[n]);$$(".sl",feed).forEach(s=>sio.observe(s));history.pushState({v:1},"");$("#mx").focus({preventScroll:true})}
@@ -548,7 +552,7 @@ const hcE=$("#hc"),hclE=$("#hcl"),hnE=$("#hn"),tlt=$("#tlt"),phE=$("#ph");
 tlt.insertAdjacentHTML("afterbegin",PROJECTS.map((p,i)=>`<button class="tc" data-i="${i}" style="flex:${segs(p)} 1 0" aria-label="Assistir: ${esc(nome(p))}"><span>${esc(nome(p))}</span></button>`).join(""));
 const tcs=$$(".tc");
 let hk=0,hAtual=null,hProx=null,hVolta=0,hT0=performance.now();const HDUR=3200;
-function hClip(i){const p=PROJECTS[i],v=vid(p.video);if(!v)return null;const x=document.createElement("iframe");x.src=`${bgUrl(v)}#t=${Math.round(segs(p)*[.2,.4,.6][hVolta%3])}s`;x.tabIndex=-1;x.title="";x.setAttribute("aria-hidden","true");x.allow="autoplay";if(!p.wide)x.classList.add("vt");x.dataset.i=i;x.onload=()=>setTimeout(()=>x.dataset.ok=1,1100);hcE.appendChild(x);return x}
+function hClip(i){const p=PROJECTS[i],v=vid(p.video);if(!v)return null;const x=document.createElement("iframe");x.src=`${bgUrl(v)}#t=${Math.round(segs(p)*[.2,.4,.6][hVolta%3])}s`;x.tabIndex=-1;x.title="";x.setAttribute("aria-hidden","true");x.allow="autoplay";if(!p.wide)x.classList.add("vt");if(p.q)x.classList.add("q");x.dataset.i=i;x.onload=()=>setTimeout(()=>x.dataset.ok=1,1100);hcE.appendChild(x);return x}
 function hRotulo(i){const p=PROJECTS[i];hnE.innerHTML=`Corte ${pad(i+1)} <b>/</b> ${pad(N)} — ${esc(nome(p))}`;tcs.forEach((t,k)=>t.classList.toggle("on",k===i));hT0=performance.now()}
 function hPrepara(){hk=(hk+1)%N;if(!hk)hVolta++;hProx=hClip(hk)}
 function hCorte(){if(!hProx||!hProx.dataset.ok||scrollY>innerHeight||document.hidden||document.body.dataset.view)return;
@@ -582,7 +586,7 @@ $("#sk").addEventListener("click",()=>vaiPara(topo($("#lista"))-70));
 const vivos=new Map();
 function gerencia(lst){const quer=new Set((toque||poupa)?[]:lst.slice(0,2));
  vivos.forEach((f,i)=>{if(!quer.has(i)){f.remove();vivos.delete(i)}});
- quer.forEach(i=>{if(vivos.has(i))return;const p=PROJECTS[i],v=vid(p.video);if(!v)return;const x=document.createElement("iframe");x.src=`${bgUrl(v)}#t=${Math.round(segs(p)*.22)}s`;x.tabIndex=-1;x.title="";x.setAttribute("aria-hidden","true");x.allow="autoplay";x.onload=()=>setTimeout(()=>x.classList.add("on"),700);$(".fi",fms[i]).appendChild(x);vivos.set(i,x)})}
+ quer.forEach(i=>{if(vivos.has(i))return;const p=PROJECTS[i],v=vid(p.video);if(!v)return;const x=document.createElement("iframe");x.src=`${bgUrl(v)}#t=${Math.round(segs(p)*.22)}s`;if(p.q)x.classList.add("q");x.tabIndex=-1;x.title="";x.setAttribute("aria-hidden","true");x.allow="autoplay";x.onload=()=>setTimeout(()=>x.classList.add("on"),700);$(".fi",fms[i]).appendChild(x);vivos.set(i,x)})}
 let ultV=0,paradoDesde=0,encaixando=false;
 
 /* ===== categorias como trilhas ===== */
